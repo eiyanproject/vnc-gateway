@@ -110,6 +110,22 @@ introduce, retires obsolete ones as comments, and then **checks the gates on the
 running app** — an unknown hostname must get 421 and a public hostname without a
 token must get 403, or the update fails loudly.
 
+### Keeping it patched
+
+- **Dependencies**: `.github/dependabot.yml` opens weekly PRs for npm, the
+  Dockerfiles and `docker-compose.yml` (guacd image), and security PRs at any
+  time. `guacamole-lite` and `guacamole-common-js` are ignored for routine bumps:
+  bump them by hand, and re-run `test/run-unit.sh` and `test/e2e/run.sh`
+  (the tampered-token test must still pass). Merging a PR changes nothing on the
+  CT until you run `update-lxc.sh`.
+- **Monthly routine (first of the month)**, per container:
+  1. OS: inside the CT, `apt-get update && apt-get -y upgrade` (Debian and Docker
+     engine packages). Take a snapshot first on the Proxmox node:
+     `pct snapshot <CTID> pre_patch`.
+  2. App and images: `bash update-lxc.sh --ctid <CTID> --snapshot --yes`
+     (rebuilds the app image on the current Node base and pulls guacd).
+  3. Check `GET /readyz` and that `docker ps` shows both containers healthy.
+
 Sizing, storage backends and the LXC feature flags are in
 [docs/lxc-setup.md](docs/lxc-setup.md).
 
