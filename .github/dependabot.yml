@@ -1,0 +1,26 @@
+# Weekly update PRs. Security advisories open PRs regardless of this schedule.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule: { interval: weekly }
+    ignore:
+      # Pinned on purpose: the token format and crash behaviour of
+      # guacamole-lite 1.2.0 are wrapped by src/index.js (see CLAUDE.md), and
+      # guacamole-common-js is vendored by the Dockerfile. Bump by hand after
+      # reading the changelog and running test/run-unit.sh + test/e2e/run.sh.
+      # Security advisories still open PRs.
+      - dependency-name: guacamole-lite
+      - dependency-name: guacamole-common-js
+  - package-ecosystem: npm
+    directory: /test/e2e/browser
+    schedule: { interval: weekly }
+  - package-ecosystem: docker
+    directory: /
+    schedule: { interval: weekly }
+  - package-ecosystem: docker
+    directory: /test/e2e/vnc
+    schedule: { interval: weekly }
+  - package-ecosystem: docker-compose
+    directory: /
+    schedule: { interval: weekly }
