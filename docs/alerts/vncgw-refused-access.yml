@@ -1,0 +1,41 @@
+# VictoriaLogs alert: a burst of refused access to the vnc-gateway.
+#
+# This repo does not run an alerting stack. Copy this group into
+# homelab-monitoring's vmalert rules (type: vlogs) and reload vmalert; see
+# README "Refused-access alert". Nothing here is active until that is done.
+#
+# What it counts, per 5 minutes, from the gateway's own log lines (src/index.js):
+#   - "session denied"            no such connection, allowlist, desktop in use
+#   - "session rate limited"      session-minting limit hit
+#   - "request refused" / "websocket refused" with kind in access_denied,
+#     access_no_token, sid_rejected, csrf_rejected, origin_rejected
+# Not counted: host_rejected (internet scanners hit unknown hostnames all day).
+# Never grouped by user, target or path: one alert, no secrets in the labels.
+#
+# The field names (msg, kind) assume the JSON line is unpacked by VictoriaLogs.
+# If `msg:` finds nothing, check how rsyslog ships the line and adjust.
+groups:
+  - name: vnc-gateway-refused-access
+    type: vlogs
+    interval: 1m
+    rules:
+      - alert: VncgwRefusedAccessBurst
+        expr: >-
+          _time:5m svc:"vnc-gateway" (
+            msg:"session denied" OR msg:"session rate limited"
+            OR ((msg:"request refused" OR msg:"websocket refused")
+                kind:in("access_denied","access_no_token","sid_rejected","csrf_rejected","origin_rejected"))
+          )
+          | stats count() as refused
+          | filter refused:>=10
+        for: 0m
+        labels:
+          severity: warning
+          service: vnc-gateway
+        annotations:
+          summary: "vnc-gateway refused {{ $value }} access attempts in 5 minutes"
+          description: >-
+            Someone is probing the gateway, or a user is stuck retrying.
+            Look at the lines: msg:"session denied" OR msg:"request refused" in
+            VictoriaLogs for svc "vnc-gateway", and follow README "If you think
+            the gateway is compromised" if the sources are not yours.
