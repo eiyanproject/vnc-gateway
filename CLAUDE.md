@@ -5,6 +5,14 @@ Browser remote desktop: Node app (`src/`) in front of `guacd`, static frontend
 explains the architecture and security model; docs/HANDOVER.md has the state of
 play.
 
+Start from the code-reference notes, not the repo: the system's Obsidian vault
+has a `Code reference` folder (index note `Code reference/Code reference.md`) with
+the repo layout, every route, the data shapes, code maps for `src/`, `public/` and
+the scripts, internals for the upgrade gate and the desktop lock, and dev/test
+recipes. Each note ends in a *Verify this note* block; when you change code a note
+describes, re-run its block and fix the note. Read source only for what the notes
+do not answer. (The vault is not in git.)
+
 Invariants — each one exists because the alternative was a real hole:
 
 - The browser never receives the encrypted connection token, a VNC password or
