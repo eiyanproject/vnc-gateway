@@ -186,6 +186,34 @@ Register it with the monitoring stack once per node (homelab-monitoring):
 `origin_rejected`, `sid_rejected`, `rate_limited`, `connection_denied`,
 `allowlist_denied`, `target_busy`, `guacd`, `not_ready`, `internal`.
 
+**Refused-access alert** — `docs/alerts/vncgw-refused-access.yml` is a
+VictoriaLogs (vmalert, `type: vlogs`) rule that fires when 10 or more refusals
+(`session denied`, `session rate limited`, and `request refused` /
+`websocket refused` of kind `access_denied`, `access_no_token`, `sid_rejected`,
+`csrf_rejected`, `origin_rejected`) land within 5 minutes. `host_rejected` is
+left out: scanners cause it constantly. This repo runs no alerting, so the rule
+only works once the group is copied into homelab-monitoring's vmalert rules and
+vmalert reloaded. A unit test keeps the rule's names in step with the code.
+To look at the lines by hand, search VictoriaLogs for `svc:"vnc-gateway"
+msg:"session denied"`.
+
+**If you think the gateway is compromised** — act in this order:
+
+1. Stop it: `docker compose -f /opt/vnc-gateway/docker-compose.yml down`.
+   This ends every open session.
+2. Change the VNC password on each desktop in `connections.json`. They were
+   readable by the app, so assume they were read.
+3. Replace `TOKEN_ENCRYPTION_KEY` in `/opt/vnc-gateway/.env` (delete the line
+   and re-run `install.sh`, which generates a new one).
+4. If a public hostname is on: remove the user from the Cloudflare Access
+   policy, or disable the Access application, and rotate nothing else there
+   (the app holds no Access secret, only the public audience tag).
+5. Read the audit trail in VictoriaLogs (`session minted`, `session opened`,
+   `session denied`, `profile kept`) for the time window. Delete recordings in
+   `/opt/vnc-gateway/recordings/` if any were made: they hold the screen.
+6. Review `data/profiles.json` for addresses you did not add, then start the
+   gateway again.
+
 **Kept profiles** live in `/opt/vnc-gateway/data/profiles.json` (name, host,
 port per user; no passwords). It is the only state the app writes; include it in
 backups if you care about the list.
